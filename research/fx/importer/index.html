@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Project Sigma · 코스피 일별 수급</title>
+<style>
+body{font-family:system-ui,sans-serif;color:#163446;max-width:740px;margin:7vh auto;padding:0 22px}
+h1{font-size:30px;letter-spacing:-1px;margin:12px 0} p{line-height:1.7}
+textarea{font:14px/1.65 monospace;box-sizing:border-box;border:1px solid #b1c2ca;border-radius:5px;width:100%;padding:14px;resize:vertical}
+small,label{color:#09695f;font-weight:600}label{display:block;margin:25px 0 7px}
+button{font:inherit;border:0;padding:11px 20px;color:white;background:#09695f;border-radius:5px;cursor:pointer}
+button:disabled{background:#70848a;cursor:default}#result{font-weight:600}
+</style>
+<small>PROJECT SIGMA &nbsp; / &nbsp; FX RESEARCH</small>
+<h1>코스피 외국인 순매수</h1>
+<p>네이버 증권의 투자자별 매매동향에서 KRX, 코스피, 일자별을 선택하고 표를 복사하세요. 날짜와 외국인 열만 탭으로 구분해 붙여 넣어도 됩니다. 2019~2025년 자료를 일자순으로 정렬해 CSV로 저장합니다.</p>
+<label for="data">거래일과 외국인 순매수 금액</label>
+<textarea id="data" rows="9" spellcheck="false" placeholder="2025. 12. 29.&#9;3,336억 5,800만"></textarea>
+<p id="result" role="status">원본 표의 표시 단위를 유지합니다. 입력한 내용은 이 브라우저에서만 처리합니다.</p>
+<button id="save" disabled>CSV 저장</button>
+<script>
+const box=document.querySelector('#data'), result=document.querySelector('#result'),save=document.querySelector('#save');
+let csv='';
+function parse(raw){
+ const seen=new Map();
+ for(const line of raw.trim().split(/\r?\n/)){
+  if(!line.trim()||line.startsWith('날짜'))continue;
+  const cols=line.split('\t').map(x=>x.trim()), s=cols.length===2?cols[1]:cols[2];
+  const day=cols[0].replace(/[.\s/-]/g,'');
+  if(!/^20\d{6}$/.test(day)||!s||!/^[-+0-9조억만, 원.]+$/.test(s))throw Error('형식을 확인하세요. '+cols[0]);
+  if(day<'20190101'||day>'20251231')continue;
+  if(seen.has(day)&&seen.get(day)!==s)throw Error('값이 서로 다른 중복일 '+day);
+  seen.set(day,s);
+ }
+ const dates=[...seen.keys()].sort();
+ if(!dates.length)throw Error('해당 기간의 값이 없습니다.');
+ csv='date,foreign_display\r\n'+dates.map(k=>k+',"'+seen.get(k)+'"').join('\r\n')+'\r\n';
+ return dates[0]+' – '+dates.at(-1)+'  ·  '+dates.length.toLocaleString('ko-KR')+'일  ·  중복 제거 완료';
+}
+box.addEventListener('input',()=>{save.disabled=true;try{result.textContent=parse(box.value);save.disabled=false}catch(e){result.textContent=e.message}});
+save.addEventListener('click',()=>{if(!csv||save.disabled)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='KOSPI_KRX_foreign_2019_2025.csv';a.click()});
+</script></html>
